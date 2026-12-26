@@ -265,11 +265,23 @@ input{width:100%;height:50px;font:inherit;font-size:20px;color:inherit;backgroun
   $('resetRange').onclick = function () { ranges = RANGES; store('ranges', null); fillSettings(); render(); };
   $('reset').onclick = function () { factors = defaults(); store('factors', null); fillSettings(); render(); };
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-  render(); refresh();
+  // Raise VERSION with every release: an open copy that sees a newer one online reloads itself.
+  var VERSION = 3;
+  function checkUpdate() {
+    if (location.protocol.indexOf('http') !== 0) return; // the Android app carries its own copy
+    fetch('./', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+      var found = /var VERSION = (\d+);/.exec(html), next = found ? +found[1] : 0;
+      if (next <= VERSION || $('weight').value || $('full').value) return;
+      if (sessionStorage.getItem('gold.tried') === String(next)) return; // never loop
+      sessionStorage.setItem('gold.tried', String(next));
+      location.reload();
+    }).catch(function () {});
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
+  render(); refresh(); checkUpdate();
   tick(); setInterval(tick, 1000);
   setInterval(refresh, 60000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); checkUpdate(); } });
 })();
 </script>
 </body>
