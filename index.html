@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#FAEEDA">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#d7e5f3">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#0b1a2e">
 <title>حاسبة الذهب</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{--bg:#f4f2ed;--card:#fff;--soft:#f1efe9;--text:#1f1d1a;--muted:#635f57;--line:#d6d1c5;--gold:#FAC775;--gold-line:#BA7517;--err:#A32D2D}
-@media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#21201d;--soft:#2c2a26;--text:#f2efe8;--muted:#b3aea3;--line:#4a463e;--err:#F09595}}
+:root{--bg:#d7e5f3;--card:#fff;--soft:#edf3f9;--text:#14202e;--muted:#4f5f70;--line:#c3d1df;--gold:#FAC775;--gold-line:#BA7517;--err:#A32D2D}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1a2e;--card:#14283f;--soft:#1d3550;--text:#eef4fa;--muted:#a9bacb;--line:#38526e;--err:#F7A9A9}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
 main{max-width:420px;margin:0 auto;padding:16px}
@@ -35,15 +36,18 @@ input{width:100%;height:50px;font:inherit;font-size:20px;color:inherit;backgroun
 .fields>div{width:min-content}
 .fields .label{white-space:nowrap}
 .err{color:var(--err);font-size:14px;min-height:22px;margin:6px 0}
-.total{background:#0C447C;color:#fff;border-radius:12px;padding:16px}
-.total .big{font-size:32px;font-weight:700;line-height:1.3}
-.total hr{border:0;border-top:1px solid #85B7EB;margin:10px 0}
+.total{--box:#0C447C;position:relative;background:var(--box);color:#fff;border-radius:12px;padding:16px;transition:background .25s}
+.split{display:grid;grid-template-columns:1fr 1fr}
+.split>div+div{border-right:1px solid rgba(255,255,255,.45);padding-right:14px}
+.total .big{font-size:21px;font-weight:700;white-space:nowrap}
+.per{font-size:14px;margin-top:10px;min-height:21px}
+.arrow{position:absolute;top:calc(100% - 1px);transform:translateX(50%);border:13px solid transparent;border-top:20px solid var(--box);border-bottom:0;transition:right .25s}
 #settings{margin-top:16px}
 .primary{background:var(--gold);border-color:var(--gold-line);color:#412402;font-weight:600;flex:1}
-#meter{margin:4px 0 18px}
-.track{position:relative;height:10px;border-radius:5px;margin:8px 0 12px;background:linear-gradient(to left,#1D9E75 0%,#97C459 35%,#EF9F27 62%,#E24B4A 85%,#A32D2D 100%)}
+#meter{margin-top:30px}
+.track{position:relative;height:10px;border-radius:5px;margin:0 0 14px;background:linear-gradient(to left,#1D9E75 0%,#97C459 35%,#EF9F27 62%,#E24B4A 85%,#A32D2D 100%)}
 .dot{position:absolute;top:-8px;width:26px;height:26px;border-radius:50%;background:#fff;border:6px solid;transform:translateX(50%);transition:right .25s}
-.verdict{margin-top:10px;border-radius:8px;padding:10px 12px;font-weight:600;text-align:center;background:var(--soft)}
+.verdict{margin-top:6px;font-size:19px;font-weight:700;line-height:1.4}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -59,20 +63,21 @@ input{width:100%;height:50px;font:inherit;font-size:20px;color:inherit;backgroun
   </div>
   <div class="fields">
     <div><label class="label" for="weight">وزن القطعة (غرام)</label><input id="weight" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="err"></div>
-    <div><label class="label" for="making">المصنعية للغرام (د.أ)</label><input id="making" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="err"></div>
+    <div><label class="label" for="full">سعر القطعة كاملة (د.أ)</label><input id="full" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="err"></div>
   </div>
   <div class="err" id="err" aria-live="polite"></div>
+  <div class="total" id="box">
+    <div class="split">
+      <div><div>سعر الذهب</div><div class="big" id="goldValue">—</div></div>
+      <div><div>سعر المصنعية</div><div class="big" id="makingValue">—</div></div>
+    </div>
+    <div class="per" id="perGram"></div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+    <div class="arrow" id="arrow" hidden></div>
+  </div>
   <div id="meter">
     <div class="track"><div class="dot" id="dot" hidden></div></div>
     <div class="row small"><span>رخيص</span><span id="rangeText"></span><span>غالي</span></div>
-    <div class="verdict" id="verdict" aria-live="polite"></div>
-  </div>
-  <div class="total">
-    <div class="row"><span>قيمة الذهب</span><span id="goldValue">—</span></div>
-    <div class="row"><span>المصنعية</span><span id="makingValue">—</span></div>
-    <hr>
-    <div>السعر الكامل للقطعة</div>
-    <div class="big" id="total" aria-live="polite">—</div>
   </div>
 </section>
 <section class="card" id="settings" hidden>
@@ -119,6 +124,11 @@ input{width:100%;height:50px;font:inherit;font-size:20px;color:inherit;backgroun
       .replace(/[٫,،]/g, '.');
     return /^(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
   }
+  // Prices may be typed with thousands separators: 1,275 means 1275.
+  function money(text) {
+    var s = text.trim().replace(/٬/g, ',');
+    return num(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) || /^[٠-٩]{1,3}([,،][٠-٩]{3})+(٫[٠-٩]+)?$/.test(s) ? s.replace(/[,،]/g, '') : s);
+  }
 
   var karat = load('karat', 21), factors = load('factors', null) || defaults(), last = load('last', null), busy = false;
   if (KARATS.indexOf(karat) < 0) karat = 21;
@@ -129,38 +139,42 @@ input{width:100%;height:50px;font:inherit;font-size:20px;color:inherit;backgroun
   function gramPrice(k) { return last ? round2(raw(last.ounce, k) * factors[k]) : null; }
 
   function render() {
-    var p = gramPrice(karat), wText = $('weight').value, mText = $('making').value;
-    var w = num(wText), m = mText.trim() ? num(mText) : 0;
+    var p = gramPrice(karat), wText = $('weight').value, fText = $('full').value;
+    var w = num(wText), full = money(fText);
     $('kName').textContent = karat;
     $('gram').textContent = p === null ? '—' : fmt(p);
     Array.prototype.forEach.call($('karats').children, function (b) { b.setAttribute('aria-pressed', String(+b.dataset.k === karat)); });
-    var badW = wText.trim() && !(w > 0), badM = isNaN(m);
-    $('err').textContent = badW ? 'أدخل وزنًا صحيحًا' : badM ? 'أدخل مصنعية صحيحة' : '';
-    var ok = w > 0 && !badM, making = ok ? round2(w * m) : null, gold = ok && p !== null ? round2(w * p) : null;
-    $('makingValue').textContent = making === null ? '—' : fmt(making);
+    var badW = wText.trim() && !(w > 0), badF = fText.trim() && !(full > 0);
+    $('err').textContent = badW ? 'أدخل وزنًا صحيحًا' : badF ? 'أدخل سعرًا صحيحًا' : '';
+    var gold = w > 0 && p !== null ? round2(w * p) : null;
+    var making = gold !== null && full > 0 ? round2(full - gold) : null;
     $('goldValue').textContent = gold === null ? '—' : fmt(gold);
-    $('total').textContent = gold === null ? '—' : fmt(gold + making);
-    renderMeter(mText.trim() ? m : NaN);
+    $('makingValue').textContent = making === null || making < 0 ? '—' : fmt(making);
+    renderVerdict(making, making === null ? NaN : round2(making / w));
   }
 
-  // Tells the buyer whether the making charge per gram is fair for this karat.
-  function renderMeter(m) {
-    var r = ranges[karat], v = $('verdict'), dot = $('dot'), has = !isNaN(m), s;
+  // Tells the buyer whether the making charge per gram (m) is fair for this karat.
+  function renderVerdict(making, m) {
+    var r = ranges[karat], v = $('verdict'), has = making !== null && making >= 0, s;
     $('meter').hidden = !r; // no range for 24: mostly bars, priced differently
+    $('perGram').textContent = has ? 'المصنعية للغرام: ' + fmt(m) : '';
+    if (making === null) s = ['اكتب الوزن وسعر القطعة', '#0C447C'];
+    else if (making < 0) s = ['أقل من سعر الذهب! تأكد من الوزن والعيار', '#444444'];
+    else if (!r) s = ['', '#0C447C'];
+    else if (m < r[0]) s = ['سعر ممتاز، أقل من السوق', '#0F6E56'];
+    else if (m <= r[1]) s = ['سعر معقول', '#3B6D11'];
+    else if (m <= r[1] * 1.25) s = ['غالي شوي، فاصِل', '#A04A08'];
+    else s = ['غالي كثير، زيادة ' + fmt(m - r[1]) + ' على كل غرام', '#A32D2D'];
+    if (v.textContent !== s[0]) v.textContent = s[0];
+    $('box').style.setProperty('--box', s[1]);
+    $('dot').style.borderColor = s[1];
+    $('dot').hidden = $('arrow').hidden = !(has && r);
     if (!r) return;
     var lo = r[0], hi = r[1], top = hi * 1.25;
-    $('rangeText').textContent = 'المعقول: ' + lo + ' – ' + hi + ' د.أ';
-    dot.hidden = !has;
-    if (!has) s = ['اكتب المصنعية لتعرف إذا السعر معقول', '', '', ''];
-    else if (m < lo) s = ['سعر ممتاز، أقل من السوق', '#E1F5EE', '#085041', '#1D9E75'];
-    else if (m <= hi) s = ['سعر معقول', '#EAF3DE', '#27500A', '#639922'];
-    else if (m <= top) s = ['غالي شوي، فاصِل', '#FAEEDA', '#633806', '#EF9F27'];
-    else s = ['غالي كثير، زيادة ' + fmt(m - hi) + ' على كل غرام', '#FCEBEB', '#791F1F', '#E24B4A'];
-    if (v.textContent !== s[0]) v.textContent = s[0];
-    v.style.background = s[1]; v.style.color = s[2]; dot.style.borderColor = s[3];
+    $('rangeText').textContent = 'المعقول للغرام: ' + lo + ' – ' + hi + ' د.أ';
     if (!has) return;
     var pos = m < lo ? m / lo * 20 : m <= hi ? 20 + (m - lo) / (hi - lo) * 35 : m <= top ? 55 + (m - hi) / (top - hi) * 18 : 73 + (m - top) / hi * 27;
-    dot.style.right = Math.max(4, Math.min(96, pos)) + '%';
+    $('dot').style.right = $('arrow').style.right = Math.max(8, Math.min(92, pos)) + '%';
   }
 
   function when(t) {
@@ -217,9 +231,7 @@ input{width:100%;height:50px;font:inherit;font-size:20px;color:inherit;backgroun
     $('ranges').appendChild(d);
   });
 
-  $('making').value = load('making', '');
-  $('weight').oninput = render;
-  $('making').oninput = function () { store('making', this.value); render(); };
+  $('weight').oninput = $('full').oninput = render;
   $('refresh').onclick = refresh;
   $('gear').onclick = function () {
     var open = $('settings').hidden;
