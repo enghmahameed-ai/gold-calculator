@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FAEEDA">
+<title>حاسبة الذهب</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f4f2ed;--card:#fff;--soft:#f1efe9;--text:#1f1d1a;--muted:#635f57;--line:#d6d1c5;--gold:#FAC775;--gold-line:#BA7517;--err:#A32D2D}
+@media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#21201d;--soft:#2c2a26;--text:#f2efe8;--muted:#b3aea3;--line:#4a463e;--err:#F09595}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:420px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:20px;margin:0}
+h2{font-size:18px;margin:0 0 4px}
+button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold-line);outline-offset:1px}
+.icon{width:44px;padding:0;font-size:20px}
+.karats{display:flex;gap:8px}
+.karats button{flex:1;padding:0}
+.karats [aria-pressed=true]{background:var(--gold);border-color:var(--gold-line);color:#412402;font-weight:600}
+.label{display:block;font-size:14px;color:var(--muted);margin:16px 0 6px}
+input{width:100%;height:50px;font:inherit;font-size:20px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+.price{background:var(--soft);border-radius:10px;padding:12px;margin-top:16px}
+.price strong{font-size:20px;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields{display:flex;justify-content:space-between;gap:12px}
+.fields>div{width:min-content}
+.fields .label{white-space:nowrap}
+.err{color:var(--err);font-size:14px;min-height:22px;margin:6px 0}
+.total{background:#0C447C;color:#fff;border-radius:12px;padding:16px}
+.total .big{font-size:32px;font-weight:700;line-height:1.3}
+.total hr{border:0;border-top:1px solid #85B7EB;margin:10px 0}
+#settings{margin-top:16px}
+.primary{background:var(--gold);border-color:var(--gold-line);color:#412402;font-weight:600;flex:1}
+#meter{margin:4px 0 18px}
+.track{position:relative;height:10px;border-radius:5px;margin:8px 0 12px;background:linear-gradient(to left,#1D9E75 0%,#97C459 35%,#EF9F27 62%,#E24B4A 85%,#A32D2D 100%)}
+.dot{position:absolute;top:-8px;width:26px;height:26px;border-radius:50%;background:#fff;border:6px solid;transform:translateX(50%);transition:right .25s}
+.verdict{margin-top:10px;border-radius:8px;padding:10px 12px;font-weight:600;text-align:center;background:var(--soft)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+  <header><h1>حاسبة الذهب</h1><button class="icon" id="gear" aria-label="الإعدادات" aria-expanded="false" aria-controls="settings">⚙</button></header>
+  <span class="label">العيار</span>
+  <div class="karats" id="karats"></div>
+  <div class="price">
+    <div class="row"><span class="small">سعر بيع الغرام، عيار <span id="kName"></span></span><strong id="gram">—</strong></div>
+    <div class="row"><div class="small"><div id="clock"></div><div id="status" aria-live="polite">جارٍ جلب السعر…</div></div><button class="icon" id="refresh" aria-label="تحديث السعر">↻</button></div>
+  </div>
+  <div class="fields">
+    <div><label class="label" for="weight">وزن القطعة (غرام)</label><input id="weight" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="err"></div>
+    <div><label class="label" for="making">المصنعية للغرام (د.أ)</label><input id="making" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="err"></div>
+  </div>
+  <div class="err" id="err" aria-live="polite"></div>
+  <div id="meter">
+    <div class="track"><div class="dot" id="dot" hidden></div></div>
+    <div class="row small"><span>رخيص</span><span id="rangeText"></span><span>غالي</span></div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+  </div>
+  <div class="total">
+    <div class="row"><span>قيمة الذهب</span><span id="goldValue">—</span></div>
+    <div class="row"><span>المصنعية</span><span id="makingValue">—</span></div>
+    <hr>
+    <div>السعر الكامل للقطعة</div>
+    <div class="big" id="total" aria-live="polite">—</div>
+  </div>
+</section>
+<section class="card" id="settings" hidden>
+  <h2>ضبط سعر البيع</h2>
+  <div class="small">اكتب سعر بيع الغرام في السوق الآن (د.أ). بعدها يتحرك السعر تلقائيًا مع السوق العالمي.</div>
+  <div class="two" id="calib"></div>
+  <div class="err" id="calErr" aria-live="polite"></div>
+  <div class="row"><button class="primary" id="save">حفظ</button><button id="reset">الأصلي</button></div>
+  <h2 style="margin-top:28px">مدى المصنعية المعقول</h2>
+  <div class="small">للغرام (د.أ). الأرقام الأصلية تقديرية، ولا توجد تسعيرة رسمية للمصنعية.</div>
+  <div id="ranges"></div>
+  <div class="err" id="rangeErr" aria-live="polite"></div>
+  <div class="row"><button class="primary" id="saveRange">حفظ المدى</button><button id="resetRange">الأصلي</button></div>
+</section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://api.gold-api.com/price/XAU';
+  var JOD_PER_USD = 0.709, OUNCE = 31.1034768, KARATS = [18, 21, 22, 24];
+  // Jordan selling prices of 2026-12-26 against the world price at that time.
+  // 22 was not in the published list, so it follows 21.
+  var REF_OUNCE = 3636.99, REF = { 18: 66.0, 21: 74.6, 22: 74.6 * 22 / 21, 24: 85.8 };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function load(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem('gold.' + key)); return v === null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function store(key, value) { try { localStorage.setItem('gold.' + key, JSON.stringify(value)); } catch (e) {} }
+  function raw(ounce, k) { return ounce / OUNCE * JOD_PER_USD * k / 24; }
+  function defaults() {
+    var f = {};
+    KARATS.forEach(function (k) { f[k] = REF[k] / raw(REF_OUNCE, k); });
+    return f;
+  }
+  function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+  function fmt(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' د.أ'; }
+  // Accepts Arabic and Persian digits and decimal separators.
+  function num(text) {
+    var s = text.trim()
+      .replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; })
+      .replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 0x6F0; })
+      .replace(/[٫,،]/g, '.');
+    return /^(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
+  }
+
+  var karat = load('karat', 21), factors = load('factors', null) || defaults(), last = load('last', null), busy = false;
+  if (KARATS.indexOf(karat) < 0) karat = 21;
+  // Fair making charge per gram, JOD. Estimates: Jordan has no official rate. 22 follows 21.
+  var RANGE_KARATS = [18, 21, 22], RANGES = { 18: [5, 9], 21: [3.5, 6], 22: [3.5, 6] };
+  var ranges = load('ranges', null) || RANGES;
+
+  function gramPrice(k) { return last ? round2(raw(last.ounce, k) * factors[k]) : null; }
+
+  function render() {
+    var p = gramPrice(karat), wText = $('weight').value, mText = $('making').value;
+    var w = num(wText), m = mText.trim() ? num(mText) : 0;
+    $('kName').textContent = karat;
+    $('gram').textContent = p === null ? '—' : fmt(p);
+    Array.prototype.forEach.call($('karats').children, function (b) { b.setAttribute('aria-pressed', String(+b.dataset.k === karat)); });
+    var badW = wText.trim() && !(w > 0), badM = isNaN(m);
+    $('err').textContent = badW ? 'أدخل وزنًا صحيحًا' : badM ? 'أدخل مصنعية صحيحة' : '';
+    var ok = w > 0 && !badM, making = ok ? round2(w * m) : null, gold = ok && p !== null ? round2(w * p) : null;
+    $('makingValue').textContent = making === null ? '—' : fmt(making);
+    $('goldValue').textContent = gold === null ? '—' : fmt(gold);
+    $('total').textContent = gold === null ? '—' : fmt(gold + making);
+    renderMeter(mText.trim() ? m : NaN);
+  }
+
+  // Tells the buyer whether the making charge per gram is fair for this karat.
+  function renderMeter(m) {
+    var r = ranges[karat], v = $('verdict'), dot = $('dot'), has = !isNaN(m), s;
+    $('meter').hidden = !r; // no range for 24: mostly bars, priced differently
+    if (!r) return;
+    var lo = r[0], hi = r[1], top = hi * 1.25;
+    $('rangeText').textContent = 'المعقول: ' + lo + ' – ' + hi + ' د.أ';
+    dot.hidden = !has;
+    if (!has) s = ['اكتب المصنعية لتعرف إذا السعر معقول', '', '', ''];
+    else if (m < lo) s = ['سعر ممتاز، أقل من السوق', '#E1F5EE', '#085041', '#1D9E75'];
+    else if (m <= hi) s = ['سعر معقول', '#EAF3DE', '#27500A', '#639922'];
+    else if (m <= top) s = ['غالي شوي، فاصِل', '#FAEEDA', '#633806', '#EF9F27'];
+    else s = ['غالي كثير، زيادة ' + fmt(m - hi) + ' على كل غرام', '#FCEBEB', '#791F1F', '#E24B4A'];
+    if (v.textContent !== s[0]) v.textContent = s[0];
+    v.style.background = s[1]; v.style.color = s[2]; dot.style.borderColor = s[3];
+    if (!has) return;
+    var pos = m < lo ? m / lo * 20 : m <= hi ? 20 + (m - lo) / (hi - lo) * 35 : m <= top ? 55 + (m - hi) / (top - hi) * 18 : 73 + (m - top) / hi * 27;
+    dot.style.right = Math.max(4, Math.min(96, pos)) + '%';
+  }
+
+  function when(t) {
+    var d = new Date(t), p = function (n) { return String(n).padStart(2, '0'); }, h = d.getHours();
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' - ' + (h % 12 || 12) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + (h < 12 ? ' \u0635' : ' \u0645');
+  }
+  function tick() { $('clock').textContent = when(Date.now()); }
+
+  function refresh() {
+    if (busy) return;
+    busy = true;
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 15000);
+    fetch(API, { signal: ctl.signal, cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        if (d.currency !== 'USD' || !(d.price > 0)) throw new Error('bad data');
+        last = { ounce: d.price, at: d.updatedAt || new Date().toISOString() };
+        store('last', last);
+        $('status').textContent = '';
+      })
+      .catch(function () {
+        $('status').textContent = last ? 'لا يوجد اتصال. آخر سعر: ' + when(last.at) : 'تعذّر جلب السعر. تأكد من الإنترنت';
+      })
+      .then(function () { clearTimeout(timer); busy = false; render(); });
+  }
+
+  function fillSettings() {
+    KARATS.forEach(function (k) { var p = gramPrice(k), i = $('cal' + k); i.value = i.dataset.was = p === null ? '' : p.toFixed(2); });
+    $('calErr').textContent = '';
+    RANGE_KARATS.forEach(function (k) { $('lo' + k).value = ranges[k][0]; $('hi' + k).value = ranges[k][1]; });
+    $('rangeErr').textContent = '';
+  }
+  function closeSettings() {
+    $('settings').hidden = true; $('gear').setAttribute('aria-expanded', 'false');
+    render(); window.scrollTo(0, 0);
+  }
+
+  KARATS.forEach(function (k) {
+    var b = document.createElement('button');
+    b.textContent = b.dataset.k = k;
+    b.onclick = function () { karat = k; store('karat', k); render(); };
+    $('karats').appendChild(b);
+    var d = document.createElement('div');
+    d.innerHTML = '<label class="label" for="cal' + k + '">عيار ' + k + '</label><input id="cal' + k + '" inputmode="decimal" autocomplete="off" aria-describedby="calErr">';
+    $('calib').appendChild(d);
+  });
+
+  RANGE_KARATS.forEach(function (k) {
+    var d = document.createElement('div'), field = function (id, text) {
+      return '<div><label class="label" for="' + id + k + '">عيار ' + k + ' ' + text + '</label><input id="' + id + k + '" inputmode="decimal" autocomplete="off" aria-describedby="rangeErr"></div>';
+    };
+    d.className = 'two';
+    d.innerHTML = field('lo', 'من') + field('hi', 'إلى');
+    $('ranges').appendChild(d);
+  });
+
+  $('making').value = load('making', '');
+  $('weight').oninput = render;
+  $('making').oninput = function () { store('making', this.value); render(); };
+  $('refresh').onclick = refresh;
+  $('gear').onclick = function () {
+    var open = $('settings').hidden;
+    $('settings').hidden = !open;
+    this.setAttribute('aria-expanded', String(open));
+    if (open) { fillSettings(); $('settings').scrollIntoView(); }
+  };
+  $('save').onclick = function () {
+    if (!last) { $('calErr').textContent = 'يلزم اتصال بالإنترنت أولًا'; return; }
+    var next = {}, bad = false;
+    KARATS.forEach(function (k) {
+      var i = $('cal' + k), v = num(i.value);
+      if (!(v > 0)) bad = true;
+      next[k] = i.value === i.dataset.was ? factors[k] : v / raw(last.ounce, k);
+    });
+    if (bad) { $('calErr').textContent = 'أدخل أسعارًا صحيحة'; return; }
+    factors = next; store('factors', factors);
+    closeSettings();
+  };
+  $('saveRange').onclick = function () {
+    var next = {}, bad = false;
+    RANGE_KARATS.forEach(function (k) {
+      var lo = num($('lo' + k).value), hi = num($('hi' + k).value);
+      if (!(lo > 0 && hi > lo)) bad = true;
+      next[k] = [lo, hi];
+    });
+    if (bad) { $('rangeErr').textContent = 'تأكد أن «إلى» أكبر من «من» لكل عيار'; return; }
+    ranges = next; store('ranges', ranges);
+    closeSettings();
+  };
+  $('resetRange').onclick = function () { ranges = RANGES; store('ranges', null); fillSettings(); render(); };
+  $('reset').onclick = function () { factors = defaults(); store('factors', null); fillSettings(); render(); };
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  render(); refresh();
+  tick(); setInterval(tick, 1000);
+  setInterval(refresh, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+})();
+</script>
+</body>
+</html>
